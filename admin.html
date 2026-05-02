@@ -564,6 +564,12 @@
                     <div class="status-info" id="statusInfo" style="margin-top: 15px; display: none;">
                         ℹ️ <span id="statusInfoText"></span>
                     </div>
+
+                    <div id="shareLinkBox" class="status-info" style="margin-top: 15px; display: none;">
+                        <div>Share this link with users so they can open the raffle from another device:</div>
+                        <a id="shareLink" href="#" target="_blank" style="word-break: break-all; display: block; margin: 10px 0; color: #0056b3;"></a>
+                        <button type="button" class="btn-primary" onclick="copyShareLink()">Copy Link</button>
+                    </div>
                 </div>
 
                 <!-- Wheel Card -->
@@ -693,6 +699,7 @@
             updateTimerDisplay();
             updateEntries();
             drawWheel();
+            updateShareLink();
         }
 
         function stopTimer() {
@@ -702,6 +709,7 @@
 
             showMessage('⏹️ Timer stopped', 'info');
             updateTimerDisplay();
+            updateShareLink();
         }
 
         function updateTimerDisplay() {
@@ -738,6 +746,41 @@
                 document.getElementById('statusText').textContent = 'Open';
                 document.getElementById('statusInfoText').textContent = 'Accepting entries...';
                 document.getElementById('statusInfo').style.display = 'block';
+            }
+
+            updateShareLink();
+        }
+
+        function updateShareLink() {
+            const data = getRaffleData();
+            const shareLinkBox = document.getElementById('shareLinkBox');
+            const shareLink = document.getElementById('shareLink');
+            
+            if (!data.timerEndTime) {
+                shareLinkBox.style.display = 'none';
+                return;
+            }
+
+            let indexUrl = window.location.href;
+            if (indexUrl.includes('admin.html')) {
+                indexUrl = indexUrl.replace('admin.html', 'index.html');
+            }
+            indexUrl = indexUrl.split('#')[0].split('?')[0] + `?timerEndTime=${data.timerEndTime}`;
+
+            shareLink.href = indexUrl;
+            shareLink.textContent = indexUrl;
+            shareLinkBox.style.display = 'block';
+        }
+
+        function copyShareLink() {
+            const shareLink = document.getElementById('shareLink').href;
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(shareLink)
+                    .then(() => showMessage('Link copied to clipboard!', 'success'))
+                    .catch(() => showMessage('Copy failed. Please copy manually.', 'error'));
+            } else {
+                prompt('Copy this link:', shareLink);
             }
         }
 

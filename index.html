@@ -300,6 +300,7 @@
         document.getElementById('phoneForm').addEventListener('submit', handlePhoneSubmit);
 
         function initializeApp() {
+            hydrateRaffleDataFromUrl();
             updateTimerDisplay();
             updateFormStatus();
             
@@ -312,6 +313,21 @@
                 updateTimerDisplay();
                 updateFormStatus();
             });
+        }
+
+        function hydrateRaffleDataFromUrl() {
+            const params = new URLSearchParams(window.location.search);
+            const timerEndTime = parseInt(params.get('timerEndTime'), 10);
+
+            if (!timerEndTime || Number.isNaN(timerEndTime)) {
+                return;
+            }
+
+            const data = getRaffleData();
+            if (!data.timerEndTime || timerEndTime > data.timerEndTime) {
+                data.timerEndTime = timerEndTime;
+                saveRaffleData(data);
+            }
         }
 
         function updateTimerDisplay() {
@@ -363,7 +379,11 @@
                 phoneInput.disabled = true;
                 nameInput.disabled = true;
                 submitBtn.disabled = true;
-                infoBox.innerHTML = '⏰ Entry period has ended. Cannot submit new entries.';
+                if (!data.timerEndTime) {
+                    infoBox.innerHTML = '⏰ Raffle timer not found on this device. Ask the admin for the shared entry link.';
+                } else {
+                    infoBox.innerHTML = '⏰ Entry period has ended. Cannot submit new entries.';
+                }
             } else {
                 phoneInput.disabled = false;
                 nameInput.disabled = false;
@@ -435,6 +455,10 @@
                 timerEndTime: null, 
                 entries: [] 
             };
+        }
+
+        function saveRaffleData(data) {
+            localStorage.setItem('raffle_data', JSON.stringify(data));
         }
 
         function goToAdmin() {
