@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - ចាប់ឈ្នោតយកកាតទូរស័ព្ទ DomZzz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .back-button {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .back-button:hover {
+            transform: translateX(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .telegram-button {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #0088cc;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .telegram-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0, 136, 204, 0.4);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Timer Control Card */
+        .timer-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        input[type="number"],
+        select {
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        button {
+            padding: 12px 20px;
+            font-size: 0.95em;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ee5a52;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #51cf66;
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #40c057;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .timer-display {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            margin: 15px 0;
+        }
+
+        .status-info {
+            background: #f0f4e6;
+            border-left: 4px solid #76c043;
+            padding: 15px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #558000;
+            line-height: 1.6;
+            margin-top: 15px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            background: #f0f4e6;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 4px solid #76c043;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.85em;
+            margin-top: 5px;
+        }
+
+        /* Wheel Spinner */
+        .wheel-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin: 20px 0;
+        }
+
+        svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 8px 15px rgba(0, 0, 0, 0.2));
+        }
+
+        .wheel-pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 20px solid #667eea;
+            z-index: 10;
+        }
+
+        .winner-display {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            min-height: 80px;
+            display: none;
+            margin-top: 20px;
+        }
+
+        .winner-display.show {
+            display: block;
+            animation: slideDown 0.5s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .winner-title {
+            color: #856404;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .winner-phone {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #ff6b6b;
+            font-family: 'Courier New', monospace;
+        }
+
+        .winner-name {
+            color: #666;
+            font-size: 0.95em;
+            margin-top: 10px;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            display: block;
+        }
+
+        .password-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .password-modal.show {
+            display: flex;
+        }
+
+        .password-box {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .password-box h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .password-box input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            margin-bottom: 15px;
+        }
+
+        .password-box input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .password-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .entries-list {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            max-height: 250px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+
+        .entry-item {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border-left: 4px solid #667eea;
+            font-size: 0.9em;
+        }
+
+        .entry-phone {
+            font-weight: 600;
+            color: #333;
+            font-family: 'Courier New', monospace;
+        }
+
+        .entry-name {
+            color: #666;
+            font-size: 0.85em;
+            margin-top: 3px;
+        }
+
+        .entry-time {
+            color: #999;
+            font-size: 0.8em;
+            margin-top: 3px;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+            font-style: italic;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .modal-content h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        .modal-content .phone {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #ff6b6b;
+            font-family: 'Courier New', monospace;
+            margin: 20px 0;
+        }
+
+        .modal-content .name {
+            color: #666;
+            font-size: 1.1em;
+            margin-bottom: 30px;
+        }
+
+        .modal-content button {
+            min-width: 150px;
+        }
+    </style>
+</head>
+<body>
+    <button class="back-button" onclick="goBack()">← Back to User</button>
+    <button class="telegram-button" onclick="openTelegram()">📱 @domunlocked</button>
+
+    <div class="container">
+        <div class="header">
+            <h1>⚙️ ចាប់ឈ្នោតយកកាតទូរស័ព្ទ DomZzz</h1>
+            <p>Admin Panel - Manage raffle and select winner</p>
+        </div>
+
+        <div id="passwordModal" class="password-modal">
+            <div class="password-box">
+                <h2>🔐 Admin Access</h2>
+                <input type="password" id="passwordInput" placeholder="Enter admin password" autocomplete="off">
+                <div class="password-buttons">
+                    <button class="btn-primary" onclick="verifyPassword()">Enter</button>
+                    <button class="btn-danger" onclick="closePasswordModal()">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="adminContent" style="display: none;">
+            <div id="message" class="message"></div>
+
+            <div class="main-grid">
+                <!-- Timer Control Card -->
+                <div class="card">
+                    <h2>⏱️ Timer Control</h2>
+                    
+                    <form class="timer-form" id="timerForm">
+                        <div class="form-group">
+                            <label for="hours">Hours</label>
+                            <input type="number" id="hours" min="0" max="24" value="1">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="minutes">Minutes</label>
+                            <input type="number" id="minutes" min="0" max="59" value="0">
+                        </div>
+
+                        <div class="button-group">
+                            <button type="button" class="btn-primary" onclick="startTimer()">
+                                ▶️ Start Timer
+                            </button>
+                            <button type="button" class="btn-danger" onclick="stopTimer()">
+                                ⏹️ Stop
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="timer-display" id="timerDisplay">--:--</div>
+
+                    <div class="stats">
+                        <div class="stat-box">
+                            <div class="stat-number" id="entryCount">0</div>
+                            <div class="stat-label">Entries</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number" id="statusText">-</div>
+                            <div class="stat-label">Status</div>
+                        </div>
+                    </div>
+
+                    <div class="status-info" id="statusInfo" style="margin-top: 15px; display: none;">
+                        ℹ️ <span id="statusInfoText"></span>
+                    </div>
+                </div>
+
+                <!-- Wheel Card -->
+                <div class="card">
+                    <h2>🎡 Select Winner</h2>
+
+                    <div id="wheelWrapper" class="wheel-section">
+                        <div class="wheel-container">
+                            <div class="wheel-pointer"></div>
+                            <svg id="wheelSvg" viewBox="0 0 400 400"></svg>
+                        </div>
+
+                        <button class="btn-success" id="spinBtn" onclick="spinWheel()" style="width: 100%; font-size: 1.1em;">
+                            🎲 SPIN THE WHEEL
+                        </button>
+
+                        <button class="btn-primary" onclick="refreshWheel()" style="width: 100%;">
+                            🔄 Refresh Entries
+                        </button>
+                    </div>
+
+                    <div id="winnerDisplay" class="winner-display">
+                        <div class="winner-title">🏆 WINNER!</div>
+                        <div class="winner-phone" id="winnerPhone"></div>
+                        <div class="winner-name" id="winnerName"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Entries List -->
+            <div class="card">
+                <h2>📋 All Entries</h2>
+                <div id="entriesList" class="entries-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Winner Modal -->
+    <div id="winnerModal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>🏆 Winner Selected!</h2>
+            <div class="phone" id="modalWinnerPhone"></div>
+            <div class="name" id="modalWinnerName"></div>
+            <button class="btn-primary" onclick="closeWinnerModal()">Close</button>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_PASSWORD = "admin123";
+        let wheelSpinning = false;
+        let hasPassword = localStorage.getItem('admin_authenticated') === 'true';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!hasPassword) {
+                document.getElementById('passwordModal').classList.add('show');
+            } else {
+                showAdminPanel();
+            }
+        });
+
+        function verifyPassword() {
+            const password = document.getElementById('passwordInput').value;
+            
+            if (password === ADMIN_PASSWORD) {
+                localStorage.setItem('admin_authenticated', 'true');
+                closePasswordModal();
+                showAdminPanel();
+            } else {
+                alert('❌ Incorrect password!');
+                document.getElementById('passwordInput').value = '';
+            }
+        }
+
+        function closePasswordModal() {
+            document.getElementById('passwordModal').classList.remove('show');
+        }
+
+        function showAdminPanel() {
+            document.getElementById('adminContent').style.display = 'block';
+            updateTimerDisplay();
+            updateEntries();
+            drawWheel();
+            
+            // Update every second
+            setInterval(updateTimerDisplay, 1000);
+            setInterval(updateEntries, 1000);
+            
+            // Listen for storage changes from other tabs
+            window.addEventListener('storage', () => {
+                updateTimerDisplay();
+                updateEntries();
+                drawWheel();
+            });
+        }
+
+        function getRaffleData() {
+            const data = localStorage.getItem('raffle_data');
+            return data ? JSON.parse(data) : { 
+                timerEndTime: null, 
+                entries: [] 
+            };
+        }
+
+        function saveRaffleData(data) {
+            localStorage.setItem('raffle_data', JSON.stringify(data));
+        }
+
+        function startTimer() {
+            const hours = parseInt(document.getElementById('hours').value) || 0;
+            const minutes = parseInt(document.getElementById('minutes').value) || 0;
+
+            if (hours === 0 && minutes === 0) {
+                showMessage('Please set at least 1 minute', 'error');
+                return;
+            }
+
+            const totalMs = (hours * 3600000) + (minutes * 60000);
+            const data = getRaffleData();
+            data.timerEndTime = Date.now() + totalMs;
+            data.entries = [];
+            saveRaffleData(data);
+
+            // Clear all user submissions
+            localStorage.removeItem('has_submitted_entry');
+
+            showMessage('✓ Timer started!', 'success');
+            updateTimerDisplay();
+            updateEntries();
+            drawWheel();
+        }
+
+        function stopTimer() {
+            const data = getRaffleData();
+            data.timerEndTime = null;
+            saveRaffleData(data);
+
+            showMessage('⏹️ Timer stopped', 'info');
+            updateTimerDisplay();
+        }
+
+        function updateTimerDisplay() {
+            const data = getRaffleData();
+            const now = Date.now();
+
+            if (!data.timerEndTime) {
+                document.getElementById('timerDisplay').textContent = '--:--';
+                document.getElementById('statusText').textContent = 'Inactive';
+                document.getElementById('statusInfo').style.display = 'none';
+                return;
+            }
+
+            const timeLeft = data.timerEndTime - now;
+
+            if (timeLeft <= 0) {
+                document.getElementById('timerDisplay').textContent = '00:00';
+                document.getElementById('statusText').textContent = 'Closed';
+                document.getElementById('statusInfoText').textContent = 'Entry period has ended. No more submissions allowed.';
+                document.getElementById('statusInfo').style.display = 'block';
+            } else {
+                const hours = Math.floor(timeLeft / 3600000);
+                const minutes = Math.floor((timeLeft % 3600000) / 60000);
+                const seconds = Math.floor((timeLeft % 60000) / 1000);
+                
+                if (hours > 0) {
+                    document.getElementById('timerDisplay').textContent = 
+                        `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                } else {
+                    document.getElementById('timerDisplay').textContent = 
+                        `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                }
+
+                document.getElementById('statusText').textContent = 'Open';
+                document.getElementById('statusInfoText').textContent = 'Accepting entries...';
+                document.getElementById('statusInfo').style.display = 'block';
+            }
+        }
+
+        function updateEntries() {
+            const data = getRaffleData();
+            document.getElementById('entryCount').textContent = data.entries.length;
+
+            const list = document.getElementById('entriesList');
+            if (data.entries.length === 0) {
+                list.innerHTML = '<div class="empty-message">No entries yet</div>';
+                return;
+            }
+
+            list.innerHTML = data.entries.map(entry => `
+                <div class="entry-item">
+                    <div class="entry-phone">📱 ${entry.phone}</div>
+                    <div class="entry-name">👤 ${entry.name}</div>
+                    <div class="entry-time">🕐 ${entry.timestamp}</div>
+                </div>
+            `).join('');
+        }
+
+        function drawWheel() {
+            const data = getRaffleData();
+            const svg = document.getElementById('wheelSvg');
+            svg.innerHTML = '';
+
+            if (data.entries.length === 0) {
+                // Draw empty wheel
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', '200');
+                circle.setAttribute('cy', '200');
+                circle.setAttribute('r', '180');
+                circle.setAttribute('fill', '#f0f0f0');
+                circle.setAttribute('stroke', '#ddd');
+                circle.setAttribute('stroke-width', '2');
+                svg.appendChild(circle);
+
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', '200');
+                text.setAttribute('y', '200');
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('dominant-baseline', 'middle');
+                text.setAttribute('font-size', '24');
+                text.setAttribute('fill', '#999');
+                text.textContent = 'No Entries';
+                svg.appendChild(text);
+                return;
+            }
+
+            const colors = [
+                '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A',
+                '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2',
+                '#F8B88B', '#52C0A1', '#85C1E2', '#F5B041'
+            ];
+
+            const sliceAngle = 360 / data.entries.length;
+            const centerX = 200;
+            const centerY = 200;
+            const radius = 180;
+
+            data.entries.forEach((entry, index) => {
+                const startAngle = (index * sliceAngle - 90) * Math.PI / 180;
+                const endAngle = ((index + 1) * sliceAngle - 90) * Math.PI / 180;
+
+                const x1 = centerX + radius * Math.cos(startAngle);
+                const y1 = centerY + radius * Math.sin(startAngle);
+                const x2 = centerX + radius * Math.cos(endAngle);
+                const y2 = centerY + radius * Math.sin(endAngle);
+
+                const largeArc = sliceAngle > 180 ? 1 : 0;
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                const d = `M ${centerX} ${centerY} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+                path.setAttribute('d', d);
+                path.setAttribute('fill', colors[index % colors.length]);
+                path.setAttribute('stroke', 'white');
+                path.setAttribute('stroke-width', '2');
+                svg.appendChild(path);
+
+                // Add text
+                const midAngle = (startAngle + endAngle) / 2;
+                const textRadius = radius * 0.65;
+                const textX = centerX + textRadius * Math.cos(midAngle);
+                const textY = centerY + textRadius * Math.sin(midAngle);
+
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', textX);
+                text.setAttribute('y', textY);
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('dominant-baseline', 'middle');
+                text.setAttribute('font-size', data.entries.length > 8 ? '10' : '12');
+                text.setAttribute('font-weight', 'bold');
+                text.setAttribute('fill', 'white');
+                text.setAttribute('pointer-events', 'none');
+                text.textContent = entry.phone.slice(-4);
+                svg.appendChild(text);
+            });
+        }
+
+        function spinWheel() {
+            const data = getRaffleData();
+
+            if (data.entries.length === 0) {
+                showMessage('❌ No entries to spin!', 'error');
+                return;
+            }
+
+            if (wheelSpinning) return;
+
+            wheelSpinning = true;
+            document.getElementById('spinBtn').disabled = true;
+
+            const svg = document.getElementById('wheelSvg');
+            let rotation = 0;
+            const spins = 5 + Math.random() * 5;
+            const randomIndex = Math.floor(Math.random() * data.entries.length);
+            const targetRotation = (spins * 360) + (randomIndex * (360 / data.entries.length));
+
+            const startTime = Date.now();
+            const duration = 3000;
+
+            function animate() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+
+                // Easing function for deceleration
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                rotation = targetRotation * easeOut;
+
+                svg.style.transform = `rotate(${rotation}deg)`;
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    wheelSpinning = false;
+                    document.getElementById('spinBtn').disabled = false;
+
+                    const winner = data.entries[randomIndex];
+                    showWinner(winner);
+                }
+            }
+
+            animate();
+        }
+
+        function showWinner(winner) {
+            document.getElementById('modalWinnerPhone').textContent = winner.phone;
+            document.getElementById('modalWinnerName').textContent = winner.name;
+            document.getElementById('winnerModal').classList.add('active');
+        }
+
+        function closeWinnerModal() {
+            document.getElementById('winnerModal').classList.remove('active');
+        }
+
+        function refreshWheel() {
+            drawWheel();
+            showMessage('🔄 Wheel refreshed!', 'info');
+        }
+
+        function showMessage(text, type) {
+            const message = document.getElementById('message');
+            message.textContent = text;
+            message.className = `message ${type}`;
+
+            setTimeout(() => {
+                message.className = 'message';
+            }, 3000);
+        }
+
+        function goBack() {
+            window.location.href = 'index.html';
+        }
+
+        function openTelegram() {
+            window.open('https://t.me/domunlocked', '_blank');
+        }
+
+        // Handle enter key in password input
+        document.addEventListener('DOMContentLoaded', () => {
+            const passwordInput = document.getElementById('passwordInput');
+            if (passwordInput) {
+                passwordInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') verifyPassword();
+                });
+            }
+        });
+    </script>
+</body>
+</html>
