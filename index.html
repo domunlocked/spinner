@@ -26,7 +26,7 @@
             border-radius: 20px;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
             padding: 40px;
-            max-width: 500px;
+            max-width: 600px;
             width: 100%;
         }
 
@@ -234,6 +234,50 @@
         .submitted-info.show {
             display: block;
         }
+
+        /* Wheel Spinner */
+        .wheel-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin: 20px 0;
+        }
+
+        svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 8px 15px rgba(0, 0, 0, 0.2));
+        }
+
+        .wheel-pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 20px solid #667eea;
+            z-index: 10;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .wheel-spinning {
+            animation: spin 20s linear infinite;
+        }
     </style>
 </head>
 <body>
@@ -292,10 +336,22 @@
                 You cannot enter another phone number.
             </div>
         </div>
+
+        <div id="wheelSection" class="wheel-section" style="display: none;">
+            <div class="wheel-container">
+                <div class="wheel-pointer"></div>
+                <svg id="wheelSvg" viewBox="0 0 400 400"></svg>
+            </div>
+            <div style="text-align: center; color: #666; font-size: 0.9em;">
+                Current Entries
+            </div>
+        </div>
     </div>
 
     <script>
         // Initialize app
+        const JSON_BIN_URL = 'https://api.jsonbin.io/v3/b/YOUR_BIN_ID'; // Replace with your bin ID from jsonbin.io
+        const API_KEY = '$2a$10$YOUR_MASTER_KEY'; // Replace with your master key from jsonbin.io
         document.addEventListener('DOMContentLoaded', initializeApp);
         document.getElementById('phoneForm').addEventListener('submit', handlePhoneSubmit);
 
@@ -303,6 +359,7 @@
             hydrateRaffleDataFromUrl();
             updateTimerDisplay();
             updateFormStatus();
+            drawWheel();
             
             // Update every second
             setInterval(updateTimerDisplay, 1000);
@@ -312,6 +369,7 @@
             window.addEventListener('storage', () => {
                 updateTimerDisplay();
                 updateFormStatus();
+                drawWheel();
             });
         }
 
@@ -331,65 +389,77 @@
         }
 
         function updateTimerDisplay() {
-            const data = getRaffleData();
-            const now = Date.now();
-            
-            if (!data.timerEndTime) {
-                document.getElementById('timerDisplay').textContent = '--:--';
-                document.getElementById('statusBadge').textContent = 'No active raffle';
-                document.getElementById('statusBadge').className = 'status-badge closed';
-                return;
-            }
+            getRaffleData().then(data => {
+                const now = Date.now();
+                
+                if (!data.timerEndTime) {
+                    document.getElementById('timerDisplay').textContent = '--:--';
+                    document.getElementById('statusBadge').textContent = 'No active raffle';
+                    document.getElementById('statusBadge').className = 'status-badge closed';
+                    return;
+                }
 
-            const timeLeft = data.timerEndTime - now;
+                const timeLeft = data.timerEndTime - now;
 
-            if (timeLeft <= 0) {
-                document.getElementById('timerDisplay').textContent = '00:00';
-                document.getElementById('statusBadge').textContent = 'Entry Closed';
-                document.getElementById('statusBadge').className = 'status-badge closed';
-                document.getElementById('infoBox').textContent = '⏰ Entry period has ended. Thank you!';
-            } else {
-                const minutes = Math.floor(timeLeft / 60000);
-                const seconds = Math.floor((timeLeft % 60000) / 1000);
-                document.getElementById('timerDisplay').textContent = 
-                    `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-                document.getElementById('statusBadge').textContent = 'Entry Open';
-                document.getElementById('statusBadge').className = 'status-badge open';
-            }
+                if (timeLeft <= 0) {
+                    document.getElementById('timerDisplay').textContent = '00:00';
+                    document.getElementById('statusBadge').textContent = 'Entry Closed';
+                    document.getElementById('statusBadge').className = 'status-badge closed';
+                    document.getElementById('infoBox').textContent = '⏰ Entry period has ended. Thank you!';
+                } else {
+                    const minutes = Math.floor(timeLeft / 60000);
+                    const seconds = Math.floor((timeLeft % 60000) / 1000);
+                    document.getElementById('timerDisplay').textContent = 
+                        `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                    document.getElementById('statusBadge').textContent = 'Entry Open';
+                    document.getElementById('statusBadge').className = 'status-badge open';
+                }
+            });
         }
 
         function updateFormStatus() {
-            const data = getRaffleData();
-            const now = Date.now();
-            const isOpen = data.timerEndTime && (data.timerEndTime > now);
-            const hasSubmitted = localStorage.getItem('has_submitted_entry') === 'true';
+            getRaffleData().then(data => {
+                const now = Date.now();
+                const isOpen = data.timerEndTime && (data.timerEndTime > now);
+                const hasSubmitted = localStorage.getItem('has_submitted_entry') === 'true';
 
-            const form = document.getElementById('phoneForm');
-            const submitBtn = document.getElementById('submitBtn');
-            const phoneInput = document.getElementById('phoneInput');
-            const nameInput = document.getElementById('nameInput');
-            const submittedInfo = document.getElementById('submittedInfo');
-            const infoBox = document.getElementById('infoBox');
+                const form = document.getElementById('phoneForm');
+                const submitBtn = document.getElementById('submitBtn');
+                const phoneInput = document.getElementById('phoneInput');
+                const nameInput = document.getElementById('nameInput');
+                const submittedInfo = document.getElementById('submittedInfo');
+                const infoBox = document.getElementById('infoBox');
+                const wheelSection = document.getElementById('wheelSection');
 
-            if (hasSubmitted) {
-                form.style.display = 'none';
-                submittedInfo.classList.add('show');
-                infoBox.style.display = 'none';
-            } else if (!isOpen) {
-                phoneInput.disabled = true;
-                nameInput.disabled = true;
-                submitBtn.disabled = true;
-                if (!data.timerEndTime) {
-                    infoBox.innerHTML = '⏰ Raffle timer not found on this device. Ask the admin for the shared entry link.';
+                if (hasSubmitted) {
+                    form.style.display = 'none';
+                    submittedInfo.classList.add('show');
+                    infoBox.style.display = 'none';
+                    if (data.entries.length > 0) {
+                        wheelSection.style.display = 'flex';
+                    }
+                } else if (!isOpen) {
+                    phoneInput.disabled = true;
+                    nameInput.disabled = true;
+                    submitBtn.disabled = true;
+                    if (!data.timerEndTime) {
+                        infoBox.innerHTML = '⏰ Raffle timer not found on this device. Ask the admin for the shared entry link.';
+                    } else {
+                        infoBox.innerHTML = '⏰ Entry period has ended. Cannot submit new entries.';
+                    }
+                    if (data.entries.length > 0) {
+                        wheelSection.style.display = 'flex';
+                    }
                 } else {
-                    infoBox.innerHTML = '⏰ Entry period has ended. Cannot submit new entries.';
+                    phoneInput.disabled = false;
+                    nameInput.disabled = false;
+                    submitBtn.disabled = false;
+                    infoBox.innerHTML = 'ℹ️ Once you submit, you cannot submit another entry from this device.';
+                    if (data.entries.length > 0) {
+                        wheelSection.style.display = 'flex';
+                    }
                 }
-            } else {
-                phoneInput.disabled = false;
-                nameInput.disabled = false;
-                submitBtn.disabled = false;
-                infoBox.innerHTML = 'ℹ️ Once you submit, you cannot submit another entry from this device.';
-            }
+            });
         }
 
         function handlePhoneSubmit(e) {
@@ -403,40 +473,42 @@
 
             const phoneNumber = document.getElementById('phoneInput').value.trim();
             const name = document.getElementById('nameInput').value.trim();
-            const data = getRaffleData();
 
-            // Check if raffle is still open
-            if (!data.timerEndTime || data.timerEndTime <= Date.now()) {
-                showMessage('Entry period has ended!', 'error');
-                return;
-            }
+            getRaffleData().then(data => {
+                // Check if raffle is still open
+                if (!data.timerEndTime || data.timerEndTime <= Date.now()) {
+                    showMessage('Entry period has ended!', 'error');
+                    return;
+                }
 
-            // Check for duplicate phone number
-            if (data.entries.some(entry => entry.phone === phoneNumber)) {
-                showMessage('This phone number is already entered!', 'error');
-                return;
-            }
+                // Check for duplicate phone number
+                if (data.entries.some(entry => entry.phone === phoneNumber)) {
+                    showMessage('This phone number is already entered!', 'error');
+                    return;
+                }
 
-            // Add entry
-            const newEntry = {
-                phone: phoneNumber,
-                name: name || 'Anonymous',
-                timestamp: new Date().toLocaleString(),
-                id: Date.now()
-            };
+                // Add entry
+                const newEntry = {
+                    phone: phoneNumber,
+                    name: name || 'Anonymous',
+                    timestamp: new Date().toLocaleString(),
+                    id: Date.now()
+                };
 
-            data.entries.push(newEntry);
-            localStorage.setItem('raffle_data', JSON.stringify(data));
-            localStorage.setItem('has_submitted_entry', 'true');
+                data.entries.push(newEntry);
+                saveRaffleData(data);
+                localStorage.setItem('has_submitted_entry', 'true');
 
-            showMessage('✓ Entry submitted successfully!', 'success');
-            updateFormStatus();
+                showMessage('✓ Entry submitted successfully!', 'success');
+                updateFormStatus();
+                drawWheel();
 
-            // Hide form and show submitted message
-            setTimeout(() => {
-                document.getElementById('phoneForm').style.display = 'none';
-                document.getElementById('submittedInfo').classList.add('show');
-            }, 500);
+                // Hide form and show submitted message
+                setTimeout(() => {
+                    document.getElementById('phoneForm').style.display = 'none';
+                    document.getElementById('submittedInfo').classList.add('show');
+                }, 500);
+            });
         }
 
         function showMessage(text, type) {
@@ -450,15 +522,108 @@
         }
 
         function getRaffleData() {
-            const data = localStorage.getItem('raffle_data');
-            return data ? JSON.parse(data) : { 
-                timerEndTime: null, 
-                entries: [] 
-            };
+            return fetch(JSON_BIN_URL + '/latest', {
+                headers: {
+                    'X-Master-Key': API_KEY
+                }
+            }).then(response => response.json()).then(data => {
+                return data.record || { timerEndTime: null, entries: [] };
+            }).catch(() => {
+                const local = localStorage.getItem('raffle_data');
+                return local ? JSON.parse(local) : { timerEndTime: null, entries: [] };
+            });
         }
 
         function saveRaffleData(data) {
-            localStorage.setItem('raffle_data', JSON.stringify(data));
+            fetch(JSON_BIN_URL, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Master-Key': API_KEY
+                },
+                body: JSON.stringify({ record: data })
+            }).catch(() => {
+                localStorage.setItem('raffle_data', JSON.stringify(data));
+            });
+        }
+
+        function drawWheel() {
+            getRaffleData().then(data => {
+                const svg = document.getElementById('wheelSvg');
+                svg.innerHTML = '';
+
+                if (data.entries.length === 0) {
+                    // Draw empty wheel
+                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('cx', '200');
+                    circle.setAttribute('cy', '200');
+                    circle.setAttribute('r', '180');
+                    circle.setAttribute('fill', '#f0f0f0');
+                    circle.setAttribute('stroke', '#ddd');
+                    circle.setAttribute('stroke-width', '2');
+                    svg.appendChild(circle);
+
+                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    text.setAttribute('x', '200');
+                    text.setAttribute('y', '200');
+                    text.setAttribute('text-anchor', 'middle');
+                    text.setAttribute('dominant-baseline', 'middle');
+                    text.setAttribute('font-size', '24');
+                    text.setAttribute('fill', '#999');
+                    text.textContent = 'No Entries';
+                    svg.appendChild(text);
+                    return;
+                }
+
+                const colors = [
+                    '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A',
+                    '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2',
+                    '#F8B88B', '#52C0A1', '#85C1E2', '#F5B041'
+                ];
+
+                const sliceAngle = 360 / data.entries.length;
+                const centerX = 200;
+                const centerY = 200;
+                const radius = 180;
+
+                data.entries.forEach((entry, index) => {
+                    const startAngle = (index * sliceAngle - 90) * Math.PI / 180;
+                    const endAngle = ((index + 1) * sliceAngle - 90) * Math.PI / 180;
+
+                    const x1 = centerX + radius * Math.cos(startAngle);
+                    const y1 = centerY + radius * Math.sin(startAngle);
+                    const x2 = centerX + radius * Math.cos(endAngle);
+                    const y2 = centerY + radius * Math.sin(endAngle);
+
+                    const largeArc = sliceAngle > 180 ? 1 : 0;
+
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    const d = `M ${centerX} ${centerY} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+                    path.setAttribute('d', d);
+                    path.setAttribute('fill', colors[index % colors.length]);
+                    path.setAttribute('stroke', 'white');
+                    path.setAttribute('stroke-width', '2');
+                    svg.appendChild(path);
+
+                    // Add text
+                    const textAngle = (index * sliceAngle + sliceAngle / 2 - 90) * Math.PI / 180;
+                    const textX = centerX + (radius * 0.7) * Math.cos(textAngle);
+                    const textY = centerY + (radius * 0.7) * Math.sin(textAngle);
+
+                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    text.setAttribute('x', textX);
+                    text.setAttribute('y', textY);
+                    text.setAttribute('text-anchor', 'middle');
+                    text.setAttribute('dominant-baseline', 'middle');
+                    text.setAttribute('font-size', '12');
+                    text.setAttribute('fill', 'white');
+                    text.setAttribute('font-weight', 'bold');
+                    text.textContent = entry.phone.slice(-4); // last 4 digits
+                    svg.appendChild(text);
+                });
+
+                svg.classList.add('wheel-spinning');
+            });
         }
 
         function goToAdmin() {

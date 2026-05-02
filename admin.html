@@ -619,6 +619,8 @@
 
     <script>
         const ADMIN_PASSWORD = "admin123";
+        const JSON_BIN_URL = 'https://api.jsonbin.io/v3/b/YOUR_BIN_ID'; // Replace with your bin ID from jsonbin.io
+        const API_KEY = '$2a$10$YOUR_MASTER_KEY'; // Replace with your master key from jsonbin.io
         let wheelSpinning = false;
         let hasPassword = localStorage.getItem('admin_authenticated') === 'true';
 
@@ -666,15 +668,29 @@
         }
 
         function getRaffleData() {
-            const data = localStorage.getItem('raffle_data');
-            return data ? JSON.parse(data) : { 
-                timerEndTime: null, 
-                entries: [] 
-            };
+            return fetch(JSON_BIN_URL + '/latest', {
+                headers: {
+                    'X-Master-Key': API_KEY
+                }
+            }).then(response => response.json()).then(data => {
+                return data.record || { timerEndTime: null, entries: [] };
+            }).catch(() => {
+                const local = localStorage.getItem('raffle_data');
+                return local ? JSON.parse(local) : { timerEndTime: null, entries: [] };
+            });
         }
 
         function saveRaffleData(data) {
-            localStorage.setItem('raffle_data', JSON.stringify(data));
+            fetch(JSON_BIN_URL, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Master-Key': API_KEY
+                },
+                body: JSON.stringify({ record: data })
+            }).catch(() => {
+                localStorage.setItem('raffle_data', JSON.stringify(data));
+            });
         }
 
         function startTimer() {
@@ -687,89 +703,93 @@
             }
 
             const totalMs = (hours * 3600000) + (minutes * 60000);
-            const data = getRaffleData();
-            data.timerEndTime = Date.now() + totalMs;
-            data.entries = [];
-            saveRaffleData(data);
+            getRaffleData().then(data => {
+                data.timerEndTime = Date.now() + totalMs;
+                data.entries = [];
+                saveRaffleData(data);
 
-            // Clear all user submissions
-            localStorage.removeItem('has_submitted_entry');
+                // Clear all user submissions
+                localStorage.removeItem('has_submitted_entry');
 
-            showMessage('✓ Timer started!', 'success');
-            updateTimerDisplay();
-            updateEntries();
-            drawWheel();
-            updateShareLink();
+                showMessage('✓ Timer started!', 'success');
+                updateTimerDisplay();
+                updateEntries();
+                drawWheel();
+                updateShareLink();
+            });
         }
 
         function stopTimer() {
-            const data = getRaffleData();
-            data.timerEndTime = null;
-            saveRaffleData(data);
+            getRaffleData().then(data => {
+                data.timerEndTime = null;
+                saveRaffleData(data);
 
-            showMessage('⏹️ Timer stopped', 'info');
-            updateTimerDisplay();
-            updateShareLink();
+                showMessage('⏹️ Timer stopped', 'info');
+                updateTimerDisplay();
+                updateShareLink();
+            });
         }
 
         function updateTimerDisplay() {
-            const data = getRaffleData();
-            const now = Date.now();
+            getRaffleData().then(data => {
+                const now = Date.now();
 
-            if (!data.timerEndTime) {
-                document.getElementById('timerDisplay').textContent = '--:--';
-                document.getElementById('statusText').textContent = 'Inactive';
-                document.getElementById('statusInfo').style.display = 'none';
-                return;
-            }
-
-            const timeLeft = data.timerEndTime - now;
-
-            if (timeLeft <= 0) {
-                document.getElementById('timerDisplay').textContent = '00:00';
-                document.getElementById('statusText').textContent = 'Closed';
-                document.getElementById('statusInfoText').textContent = 'Entry period has ended. No more submissions allowed.';
-                document.getElementById('statusInfo').style.display = 'block';
-            } else {
-                const hours = Math.floor(timeLeft / 3600000);
-                const minutes = Math.floor((timeLeft % 3600000) / 60000);
-                const seconds = Math.floor((timeLeft % 60000) / 1000);
-                
-                if (hours > 0) {
-                    document.getElementById('timerDisplay').textContent = 
-                        `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-                } else {
-                    document.getElementById('timerDisplay').textContent = 
-                        `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                if (!data.timerEndTime) {
+                    document.getElementById('timerDisplay').textContent = '--:--';
+                    document.getElementById('statusText').textContent = 'Inactive';
+                    document.getElementById('statusInfo').style.display = 'none';
+                    return;
                 }
 
-                document.getElementById('statusText').textContent = 'Open';
-                document.getElementById('statusInfoText').textContent = 'Accepting entries...';
-                document.getElementById('statusInfo').style.display = 'block';
-            }
+                const timeLeft = data.timerEndTime - now;
 
-            updateShareLink();
+                if (timeLeft <= 0) {
+                    document.getElementById('timerDisplay').textContent = '00:00';
+                    document.getElementById('statusText').textContent = 'Closed';
+                    document.getElementById('statusInfoText').textContent = 'Entry period has ended. No more submissions allowed.';
+                    document.getElementById('statusInfo').style.display = 'block';
+                } else {
+                    const hours = Math.floor(timeLeft / 3600000);
+                    const minutes = Math.floor((timeLeft % 3600000) / 60000);
+                    const seconds = Math.floor((timeLeft % 60000) / 1000);
+                    
+                    if (hours > 0) {
+                        document.getElementById('timerDisplay').textContent = 
+                            `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                    } else {
+                        document.getElementById('timerDisplay').textContent = 
+                            `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                    }
+
+                    document.getElementById('statusText').textContent = 'Open';
+                    document.getElementById('statusInfoText').textContent = 'Accepting entries...';
+                    document.getElementById('statusInfo').style.display = 'block';
+                }
+
+                updateShareLink();
+            });
         }
 
         function updateShareLink() {
-            const data = getRaffleData();
-            const shareLinkBox = document.getElementById('shareLinkBox');
-            const shareLink = document.getElementById('shareLink');
-            
-            if (!data.timerEndTime) {
-                shareLinkBox.style.display = 'none';
-                return;
-            }
+            getRaffleData().then(data => {
+                const shareLinkBox = document.getElementById('shareLinkBox');
+                const shareLink = document.getElementById('shareLink');
+                
+                if (!data.timerEndTime) {
+                    shareLinkBox.style.display = 'none';
+                    return;
+                }
 
-            let indexUrl = window.location.href;
-            if (indexUrl.includes('admin.html')) {
-                indexUrl = indexUrl.replace('admin.html', 'index.html');
-            }
-            indexUrl = indexUrl.split('#')[0].split('?')[0] + `?timerEndTime=${data.timerEndTime}`;
+                let indexUrl = window.location.href;
+                if (indexUrl.includes('admin.html')) {
+                    indexUrl = indexUrl.replace('admin.html', 'index.html');
+                }
+                indexUrl = indexUrl.split('#')[0].split('?')[0] + `?timerEndTime=${data.timerEndTime}`;
 
-            shareLink.href = indexUrl;
-            shareLink.textContent = indexUrl;
-            shareLinkBox.style.display = 'block';
+                shareLink.href = indexUrl;
+                shareLink.textContent = indexUrl;
+                shareLinkBox.style.display = 'block';
+            });
         }
 
         function copyShareLink() {
@@ -785,146 +805,148 @@
         }
 
         function updateEntries() {
-            const data = getRaffleData();
-            document.getElementById('entryCount').textContent = data.entries.length;
+            getRaffleData().then(data => {
+                document.getElementById('entryCount').textContent = data.entries.length;
 
-            const list = document.getElementById('entriesList');
-            if (data.entries.length === 0) {
-                list.innerHTML = '<div class="empty-message">No entries yet</div>';
-                return;
-            }
+                const list = document.getElementById('entriesList');
+                if (data.entries.length === 0) {
+                    list.innerHTML = '<div class="empty-message">No entries yet</div>';
+                    return;
+                }
 
-            list.innerHTML = data.entries.map(entry => `
-                <div class="entry-item">
-                    <div class="entry-phone">📱 ${entry.phone}</div>
-                    <div class="entry-name">👤 ${entry.name}</div>
-                    <div class="entry-time">🕐 ${entry.timestamp}</div>
-                </div>
-            `).join('');
+                list.innerHTML = data.entries.map(entry => `
+                    <div class="entry-item">
+                        <div class="entry-phone">📱 ${entry.phone}</div>
+                        <div class="entry-name">👤 ${entry.name}</div>
+                        <div class="entry-time">🕐 ${entry.timestamp}</div>
+                    </div>
+                `).join('');
+            });
         }
 
         function drawWheel() {
-            const data = getRaffleData();
-            const svg = document.getElementById('wheelSvg');
-            svg.innerHTML = '';
+            getRaffleData().then(data => {
+                const svg = document.getElementById('wheelSvg');
+                svg.innerHTML = '';
 
-            if (data.entries.length === 0) {
-                // Draw empty wheel
-                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                circle.setAttribute('cx', '200');
-                circle.setAttribute('cy', '200');
-                circle.setAttribute('r', '180');
-                circle.setAttribute('fill', '#f0f0f0');
-                circle.setAttribute('stroke', '#ddd');
-                circle.setAttribute('stroke-width', '2');
-                svg.appendChild(circle);
+                if (data.entries.length === 0) {
+                    // Draw empty wheel
+                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('cx', '200');
+                    circle.setAttribute('cy', '200');
+                    circle.setAttribute('r', '180');
+                    circle.setAttribute('fill', '#f0f0f0');
+                    circle.setAttribute('stroke', '#ddd');
+                    circle.setAttribute('stroke-width', '2');
+                    svg.appendChild(circle);
 
-                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                text.setAttribute('x', '200');
-                text.setAttribute('y', '200');
-                text.setAttribute('text-anchor', 'middle');
-                text.setAttribute('dominant-baseline', 'middle');
-                text.setAttribute('font-size', '24');
-                text.setAttribute('fill', '#999');
-                text.textContent = 'No Entries';
-                svg.appendChild(text);
-                return;
-            }
+                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    text.setAttribute('x', '200');
+                    text.setAttribute('y', '200');
+                    text.setAttribute('text-anchor', 'middle');
+                    text.setAttribute('dominant-baseline', 'middle');
+                    text.setAttribute('font-size', '24');
+                    text.setAttribute('fill', '#999');
+                    text.textContent = 'No Entries';
+                    svg.appendChild(text);
+                    return;
+                }
 
-            const colors = [
-                '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A',
-                '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2',
-                '#F8B88B', '#52C0A1', '#85C1E2', '#F5B041'
-            ];
+                const colors = [
+                    '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A',
+                    '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2',
+                    '#F8B88B', '#52C0A1', '#85C1E2', '#F5B041'
+                ];
 
-            const sliceAngle = 360 / data.entries.length;
-            const centerX = 200;
-            const centerY = 200;
-            const radius = 180;
+                const sliceAngle = 360 / data.entries.length;
+                const centerX = 200;
+                const centerY = 200;
+                const radius = 180;
 
-            data.entries.forEach((entry, index) => {
-                const startAngle = (index * sliceAngle - 90) * Math.PI / 180;
-                const endAngle = ((index + 1) * sliceAngle - 90) * Math.PI / 180;
+                data.entries.forEach((entry, index) => {
+                    const startAngle = (index * sliceAngle - 90) * Math.PI / 180;
+                    const endAngle = ((index + 1) * sliceAngle - 90) * Math.PI / 180;
 
-                const x1 = centerX + radius * Math.cos(startAngle);
-                const y1 = centerY + radius * Math.sin(startAngle);
-                const x2 = centerX + radius * Math.cos(endAngle);
-                const y2 = centerY + radius * Math.sin(endAngle);
+                    const x1 = centerX + radius * Math.cos(startAngle);
+                    const y1 = centerY + radius * Math.sin(startAngle);
+                    const x2 = centerX + radius * Math.cos(endAngle);
+                    const y2 = centerY + radius * Math.sin(endAngle);
 
-                const largeArc = sliceAngle > 180 ? 1 : 0;
+                    const largeArc = sliceAngle > 180 ? 1 : 0;
 
-                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-                const d = `M ${centerX} ${centerY} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`;
-                path.setAttribute('d', d);
-                path.setAttribute('fill', colors[index % colors.length]);
-                path.setAttribute('stroke', 'white');
-                path.setAttribute('stroke-width', '2');
-                svg.appendChild(path);
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    const d = `M ${centerX} ${centerY} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+                    path.setAttribute('d', d);
+                    path.setAttribute('fill', colors[index % colors.length]);
+                    path.setAttribute('stroke', 'white');
+                    path.setAttribute('stroke-width', '2');
+                    svg.appendChild(path);
 
-                // Add text
-                const midAngle = (startAngle + endAngle) / 2;
-                const textRadius = radius * 0.65;
-                const textX = centerX + textRadius * Math.cos(midAngle);
-                const textY = centerY + textRadius * Math.sin(midAngle);
+                    // Add text
+                    const midAngle = (startAngle + endAngle) / 2;
+                    const textRadius = radius * 0.65;
+                    const textX = centerX + textRadius * Math.cos(midAngle);
+                    const textY = centerY + textRadius * Math.sin(midAngle);
 
-                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                text.setAttribute('x', textX);
-                text.setAttribute('y', textY);
-                text.setAttribute('text-anchor', 'middle');
-                text.setAttribute('dominant-baseline', 'middle');
-                text.setAttribute('font-size', data.entries.length > 8 ? '10' : '12');
-                text.setAttribute('font-weight', 'bold');
-                text.setAttribute('fill', 'white');
-                text.setAttribute('pointer-events', 'none');
-                text.textContent = entry.phone.slice(-4);
-                svg.appendChild(text);
+                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    text.setAttribute('x', textX);
+                    text.setAttribute('y', textY);
+                    text.setAttribute('text-anchor', 'middle');
+                    text.setAttribute('dominant-baseline', 'middle');
+                    text.setAttribute('font-size', data.entries.length > 8 ? '10' : '12');
+                    text.setAttribute('font-weight', 'bold');
+                    text.setAttribute('fill', 'white');
+                    text.setAttribute('pointer-events', 'none');
+                    text.textContent = entry.phone.slice(-4);
+                    svg.appendChild(text);
+                });
             });
         }
 
         function spinWheel() {
-            const data = getRaffleData();
-
-            if (data.entries.length === 0) {
-                showMessage('❌ No entries to spin!', 'error');
-                return;
-            }
-
-            if (wheelSpinning) return;
-
-            wheelSpinning = true;
-            document.getElementById('spinBtn').disabled = true;
-
-            const svg = document.getElementById('wheelSvg');
-            let rotation = 0;
-            const spins = 5 + Math.random() * 5;
-            const randomIndex = Math.floor(Math.random() * data.entries.length);
-            const targetRotation = (spins * 360) + (randomIndex * (360 / data.entries.length));
-
-            const startTime = Date.now();
-            const duration = 3000;
-
-            function animate() {
-                const elapsed = Date.now() - startTime;
-                const progress = Math.min(elapsed / duration, 1);
-
-                // Easing function for deceleration
-                const easeOut = 1 - Math.pow(1 - progress, 3);
-                rotation = targetRotation * easeOut;
-
-                svg.style.transform = `rotate(${rotation}deg)`;
-
-                if (progress < 1) {
-                    requestAnimationFrame(animate);
-                } else {
-                    wheelSpinning = false;
-                    document.getElementById('spinBtn').disabled = false;
-
-                    const winner = data.entries[randomIndex];
-                    showWinner(winner);
+            getRaffleData().then(data => {
+                if (data.entries.length === 0) {
+                    showMessage('❌ No entries to spin!', 'error');
+                    return;
                 }
-            }
 
-            animate();
+                if (wheelSpinning) return;
+
+                wheelSpinning = true;
+                document.getElementById('spinBtn').disabled = true;
+
+                const svg = document.getElementById('wheelSvg');
+                let rotation = 0;
+                const spins = 5 + Math.random() * 5;
+                const randomIndex = Math.floor(Math.random() * data.entries.length);
+                const targetRotation = (spins * 360) + (randomIndex * (360 / data.entries.length));
+
+                const startTime = Date.now();
+                const duration = 3000;
+
+                function animate() {
+                    const elapsed = Date.now() - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+
+                    // Easing function for deceleration
+                    const easeOut = 1 - Math.pow(1 - progress, 3);
+                    rotation = targetRotation * easeOut;
+
+                    svg.style.transform = `rotate(${rotation}deg)`;
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animate);
+                    } else {
+                        wheelSpinning = false;
+                        document.getElementById('spinBtn').disabled = false;
+
+                        const winner = data.entries[randomIndex];
+                        showWinner(winner);
+                    }
+                }
+
+                animate();
+            });
         }
 
         function showWinner(winner) {
